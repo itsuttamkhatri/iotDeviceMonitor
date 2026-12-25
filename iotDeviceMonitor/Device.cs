@@ -4,6 +4,14 @@ using System.Text;
 
 namespace IotDeviceMonitor;
 
+//Device status
+public enum DeviceStatus
+{
+    Online,
+    Offline,
+    Maintenance
+}
+
 // This is base class for every kind of device.
 public abstract class Device
 {
@@ -32,4 +40,18 @@ public abstract class Device
 
     public override string ToString() =>
         $"{DeviceId} | {GetDeviceType()} | {Name} | {IpAddress} | {Status}";
+}
+
+// This is used to decide which subclass should create.
+public static class DeviceFactory
+{
+    public static Device Create(string type, string id, string name, string ip) =>
+        type?.Trim().ToLowerInvariant() switch
+        {
+            "router" => new Router(id, name, ip),
+            "cctvcamera" => new CctvCamera(id, name, ip),
+            "smartsensor" => new SmartSensor(id, name, ip),
+            "printer" => new Printer(id, name, ip),
+            _ => throw new ArgumentException($"Unknown device type: {type}", nameof(type))
+        };
 }
