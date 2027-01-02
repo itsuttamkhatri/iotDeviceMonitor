@@ -31,6 +31,8 @@ public class ConsoleMenu
             Console.WriteLine("\n=== IoT Device Monitor ===");
             Console.WriteLine("1. Add device");
             Console.WriteLine("2. View devices");
+            Console.WriteLine("3. Update device details");
+            Console.WriteLine("4. Change device status");
             Console.WriteLine("0. Exit");
             Console.Write("Choose an option: ");
 
@@ -38,8 +40,10 @@ public class ConsoleMenu
             {
                 case "1": AddDevice(); break;
                 case "2": Show(manager.GetAllDevices()); break;
+                case "3": UpdateDevice(); break;
+                case "4": ChangeStatus(); break;
                 case "0":
-                case null: return; // input closed
+                case null: return;
                 default: Console.WriteLine("Invalid option."); break;
             }
         }
@@ -92,6 +96,54 @@ public class ConsoleMenu
         });
     }
 
+    private void UpdateDevice()
+    {
+        Console.Write("Device ID: ");
+        string id = Console.ReadLine()?.Trim() ?? "";
+
+        Console.Write("New name: ");
+        string name = Console.ReadLine()?.Trim() ?? "";
+
+        Console.Write("New IP address: ");
+        string ip = Console.ReadLine()?.Trim() ?? "";
+
+        if (id == "" || name == "" || ip == "")
+        {
+            Console.WriteLine("All fields are required.");
+            return;
+        }
+
+        Console.WriteLine(manager.UpdateDevice(id, name, ip)
+            ? "Device updated."
+            : "Update failed. Check the ID and IP address.");
+    }
+
+    private void ChangeStatus()
+    {
+        Console.Write("Device ID: ");
+        string id = Console.ReadLine()?.Trim() ?? "";
+
+        Console.WriteLine("Status: 1. Online  2. Offline  3. Maintenance");
+        Console.Write("Choose a status: ");
+
+        DeviceStatus? status = Console.ReadLine()?.Trim() switch
+        {
+            "1" => DeviceStatus.Online,
+            "2" => DeviceStatus.Offline,
+            "3" => DeviceStatus.Maintenance,
+            _ => null
+        };
+
+        if (status is null)
+        {
+            Console.WriteLine("Invalid status.");
+            return;
+        }
+
+        Console.WriteLine(manager.UpdateStatus(id, status.Value)
+            ? "Status changed."
+            : "Status change failed. Check the ID.");
+    }
     private static void Show(IReadOnlyList<Device> devices)
     {
         if (devices.Count == 0)

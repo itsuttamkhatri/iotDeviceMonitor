@@ -97,4 +97,60 @@ public class DeviceManager
             byte.TryParse(part, NumberStyles.None, CultureInfo.InvariantCulture, out byte number)
             && part == number.ToString(CultureInfo.InvariantCulture));
     }
+
+    public bool UpdateDevice(string id, string name, string ip)
+    {
+        Device? device = SearchById(id);
+        if (device is null || string.IsNullOrWhiteSpace(name) || !IsValidIp(ip.Trim()))
+        {
+            logger.Log($"Update rejected for ID '{id}'.");
+            return false;
+        }
+
+        (string oldName, string oldIp) = (device.Name, device.IpAddress);
+        device.Name = name.Trim();
+        device.IpAddress = ip.Trim();
+
+        try
+        {
+            SaveDevices();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            device.Name = oldName;
+            device.IpAddress = oldIp;
+            logger.Log($"Save failed while updating {device.DeviceId}: {ex.Message}");
+            return false;
+        }
+
+        logger.Log($"Device {device.DeviceId} updated.");
+        return true;
+    }
+
+    public bool UpdateStatus(string id, DeviceStatus status)
+    {
+        Device? device = SearchById(id);
+        if (device is null)
+        {
+            logger.Log($"Status change rejected: ID '{id}' not found.");
+            return false;
+        }
+
+        DeviceStatus oldStatus = device.Status;
+        device.UpdateStatus(status);
+
+        try
+        {
+            SaveDevices();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            device.UpdateStatus(oldStatus);
+            logger.Log($"Save failed while changing status of {device.DeviceId}: {ex.Message}");
+            return false;
+        }
+
+        logger.Log($"Device {device.DeviceId} status changed to {status}.");
+        return true;
+    }
 }
